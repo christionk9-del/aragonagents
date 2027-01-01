@@ -167,9 +167,10 @@ function drawSample(s, f, opts) {
 
 // ---- Simulator page
 const ROWS = [
+  ['Average net per month, whole year', r => usd(r.avg_net / 12)],
   ['Passes first try', r => pct(r.first_try_pass)], ['Fails first try', r => pct(r.first_try_fail)], ['Median trading days to pass', r => num(r.median_pass_day)],
   ['Gets any payout in 12 months', r => pct(r.any_payout)], ['Median days to first payout', r => num(r.median_first_payout_day)], ['Funded accounts lost before a payout', r => pct(r.lost_before_payout)], ['Average payouts', r => usd(r.avg_payouts)],
-  ['Average fees paid', r => usd(r.avg_cost)], ['Average net per month, whole year', r => usd(r.avg_net / 12)], ['Average net in 12 months', r => usd(r.avg_net)], ['Median net in 12 months', r => usd(r.median_net)], ['Return on fees', r => pct(r.roi)],
+  ['Average fees paid', r => usd(r.avg_cost)], ['Average net in 12 months', r => usd(r.avg_net)], ['Median net in 12 months', r => usd(r.median_net)], ['Return on fees', r => pct(r.roi)],
   ['Chance of losing money', r => pct(r.chance_of_loss)], ['Worst 5% end below', r => usd(r.net_p5)], ['Best 5% end above', r => usd(r.net_p95)],
 ];
 
