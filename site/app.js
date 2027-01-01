@@ -1,4 +1,5 @@
-import { simulate, fan, outcomes, sampleEval, strategyStats, parseCsv, blockStarts, mean } from './sim.js';
+import { sampleEval, strategyStats, parseCsv, mean } from './sim.js';
+import { job } from './worker.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -8,11 +9,31 @@ const num = v => v === null ? 'Never' : Math.round(v).toLocaleString('en-US');
 const link = u => /^https:\/\//.test(u) ? `<a href="${esc(u)}">${esc(new URL(u).hostname.replace('www.', ''))}</a>` : esc(u);
 const pause = () => new Promise(r => setTimeout(r));
 
+// ---- Simulations run in a worker, one at a time, and finished ones are remembered.
+const waiting = new Map(), cache = new Map(); let worker = null, jobId = 0;
+function direct() { worker = null; for (const [id, w] of waiting) { waiting.delete(id); pause().then(() => w.done(job(w.msg))); } }
+try {
+  worker = new Worker(new URL('worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = e => { const w = waiting.get(e.data.id); waiting.delete(e.data.id); w?.done(e.data.r); };
+  worker.onerror = direct;
+} catch { worker = null; }
+function sim(s, firm, opts, charts = false) {
+  const key = JSON.stringify([s.id, firm.id, firm.fee, opts, charts]);
+  if (!cache.has(key)) {
+    if (cache.size > 300) cache.clear();
+    cache.set(key, new Promise(done => {
+      const msg = { id: ++jobId, days: s.days, firm, opts, charts };
+      if (worker) { waiting.set(msg.id, { msg, done }); worker.postMessage(msg); } else pause().then(() => done(job(msg)));
+    }));
+  }
+  return cache.get(key);
+}
+
 let strategies, firms, last, sampleSeed = 11, matchRun = 0;
 const KEY = 'aragon-settings';
 let st = { strategy: 'donchian-mnq-3', plan: 'topstep-50k', contracts: 2, stop: 1000, price: null, strength: 'half' };
 try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* storage may be blocked */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* not essential */ } };
+const save = () => { try { if (!strat(st.strategy).noSave) localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* not essential */ } };
 
 const strat = id => strategies.find(s => s.id === id) || strategies[0];
 const plan = id => firms.find(f => f.id === id) || firms[0];
@@ -58,7 +79,8 @@ function render(id) {
   const hover = c.draw(g);
   box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(c.label)}">${g.body}<line id="${id}-x" y1="${m.t}" y2="${h - m.b}" stroke="#c3c8d0" stroke-dasharray="3 3" visibility="hidden"/></svg>`;
   const cross = $(id + '-x'), tip = $('tip');
-  box.onpointermove = e => {
+  const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+  const show = e => {
     const r = box.getBoundingClientRect(), hit = hover(Math.max(g.dom[0], Math.min(g.dom[1], g.inv(e.clientX - r.left))));
     if (!hit) return;
     cross.setAttribute('x1', g.x(hit.x)); cross.setAttribute('x2', g.x(hit.x)); cross.setAttribute('visibility', 'visible');
@@ -66,16 +88,21 @@ function render(id) {
     tip.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)) + 'px';
     tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 14) + 'px';
   };
-  box.onpointerleave = box.onpointercancel = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+  // Mouse: follow the pointer. Touch: tap or slide, and the numbers stay until you tap elsewhere or scroll.
+  box.onpointermove = show; box.onpointerdown = e => { hideTip(); hideTip = hide; show(e); };
+  box.onpointerleave = e => { if (e.pointerType === 'mouse') hide(); }; box.onpointercancel = hide;
 }
-const ro = new ResizeObserver(es => es.forEach(e => render(e.target.id)));
+let hideTip = () => {};
+addEventListener('pointerdown', e => { if (!e.target.closest('.chart')) hideTip(); });
+addEventListener('scroll', () => hideTip(), { passive: true });
+const widths = {}, ro = new ResizeObserver(es => es.forEach(e => { const k = e.target.id, w = e.target.clientWidth + 'x' + e.target.clientHeight; if (widths[k] !== w) { widths[k] = w; render(k); } }));
 document.querySelectorAll('.chart').forEach(el => ro.observe(el));
 
 const months = [0, 42, 84, 126, 168, 210, 252].map(d => [d, d / 21]);
 const near = (list, k, v) => list.reduce((a, b) => Math.abs(b[k] - v) < Math.abs(a[k] - v) ? b : a);
 
 function drawResults(r, s, f, opts) {
-  const F = fan(r.eq), lo = Math.min(...F.map(p => p.q[0])), hi = Math.max(...F.map(p => p.q[4]), 0);
+  const F = r.fan, lo = Math.min(...F.map(p => p.q[0])), hi = Math.max(...F.map(p => p.q[4]), 0);
   chart('c-fan', `Simulated net profit over 12 months. Median ${usd(r.median_net)}, from ${usd(r.net_p5)} to ${usd(r.net_p95)}.`, g => {
     if (g.w > 560) g.m.r = 92;
     g.scale(0, 252, lo * 1.08, hi * 1.05 || 100); g.axes(usd, months, 'Months');
@@ -98,7 +125,7 @@ function drawResults(r, s, f, opts) {
     return v => { const i = Math.max(0, Math.min(k - 1, Math.floor((v - start) / size))); return { x: start + (i + .5) * size, text: `${usd(start + i * size)} to ${usd(start + (i + 1) * size)}\n${(bins[i] / n * 100).toFixed(1)}% of years` }; };
   });
 
-  const O = outcomes(r.runs), e = O.at(-1);
+  const O = r.outcomes, e = O.at(-1);
   chart('c-out', `After 12 months, ${pct(e.passed)} passed and ${pct(e.failed)} failed the first evaluation.`, g => {
     g.scale(0, 252, 0, 1); g.axes(pct, months, 'Months');
     g.area(O.map(p => [p.day, p.passed, 0]), '#d8b04a', .85); g.area(O.map(p => [p.day, 1, 1 - p.failed]), '#8b919b', .75);
@@ -146,14 +173,21 @@ const ROWS = [
   ['Chance of losing money', r => pct(r.chance_of_loss)], ['Worst 5% end below', r => usd(r.net_p5)], ['Best 5% end above', r => usd(r.net_p95)],
 ];
 
-function run() {
+let runId = 0, shown = '';
+async function run() {
+  const me = ++runId, want = JSON.stringify(st); if (want === shown) return;
+  $('view-simulator').setAttribute('aria-busy', 'true');
   const s = strat(st.strategy), base = plan(st.plan), f = { ...base, fee: st.price ?? base.fee }, S = strengths(s), pick = S.find(o => o.id === st.strength) || S[1];
-  const opts = o => ({ contracts: st.contracts, dailyStop: s.noLow ? null : st.stop || null, avgDay: o.avg }), starts = blockStarts(s.days.length);
-  const res = Object.fromEntries(S.map(o => [o.id, simulate(s.days, f, opts(o), starts)])), r = res[pick.id];
+  const opts = o => ({ contracts: st.contracts, dailyStop: s.noLow ? null : st.stop || null, avgDay: o.avg });
+  const res = {}, r = res[pick.id] = await sim(s, f, opts(pick), true);
+  if (me !== runId) return;                 // a newer change replaced this one
   last = { s, f, S, res, opts: opts(pick) };
 
   $('finding').textContent = `${s.name} on ${f.firm} ${r.chance_of_loss > .5 ? 'loses money more often than not' : r.chance_of_loss > .25 ? 'makes money more often than not' : 'makes money most of the time'} at ${{ full: 'full backtest strength', half: 'half its backtest', paper: 'its paper test pace', none: 'no edge' }[pick.id]}`;
   $('tiles').innerHTML = [[pct(r.first_try_pass), 'pass on the first try'], [usd(r.avg_net), 'average net in 12 months'], [pct(r.chance_of_loss), 'chance of losing money']].map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('');
+
+  drawResults(r, s, f, last.opts); $('view-simulator').removeAttribute('aria-busy');
+  for (const o of S) { res[o.id] = await sim(s, f, opts(o), o === pick); if (me !== runId) return; }
 
   const notes = [];
   if (s.noLow && st.stop) notes.push('Your file has no worst-point column, so the daily stop is not applied.');
@@ -167,8 +201,10 @@ function run() {
   $('metrics').innerHTML = `<thead><tr><th scope="col">If it performs like</th>${cols.map(o => `<th scope="col">${o.name}</th>`).join('')}</tr></thead><tbody>${ROWS.map(([t, fn]) => `<tr><th scope="row">${t}</th>${cols.map(o => `<td>${fn(res[o.id])}</td>`).join('')}</tr>`).join('')}
     <tr><th scope="row">Average day</th>${cols.map(o => `<td>${usd(o.avg * st.contracts)}</td>`).join('')}</tr>
     ${[['Winning days in the backtest', pct(x.win)], ['Worst day in the backtest', usd(x.worst)], ['Longest losing streak', x.streak + ' days'], ['Deepest backtest drop', usd(-x.drawdown)]].map(([t, v]) => `<tr><th scope="row">${t}</th><td>${v}</td>${'<td></td>'.repeat(cols.length - 1)}</tr>`).join('')}</tbody>`;
-  drawResults(r, s, f, last.opts);
-  $('sizes').innerHTML = `<thead><tr><th scope="col">Contracts</th><th scope="col">Pass first try</th><th scope="col">Average net</th><th scope="col">Median net</th><th scope="col">Chance of loss</th></tr></thead><tbody>${[1, 2, 3, 4, 5].map(c => { const q = simulate(s.days, f, { ...last.opts, contracts: c }, starts); return `<tr${c === st.contracts ? ' class="on"' : ''}><th scope="row">${c}</th><td>${pct(q.first_try_pass)}</td><td>${usd(q.avg_net)}</td><td>${usd(q.median_net)}</td><td>${pct(q.chance_of_loss)}</td></tr>`; }).join('')}</tbody>`;
+  const Z = [];
+  for (const c of [1, 2, 3, 4, 5]) { Z.push(await sim(s, f, { ...last.opts, contracts: c })); if (me !== runId) return; }
+  shown = want;
+  $('sizes').innerHTML = `<thead><tr><th scope="col">Contracts</th><th scope="col">Pass first try</th><th scope="col">Average net</th><th scope="col">Median net</th><th scope="col">Chance of loss</th></tr></thead><tbody>${Z.map((q, i) => { const c = i + 1; return `<tr${c === st.contracts ? ' class="on"' : ''}><th scope="row">${c}</th><td>${pct(q.first_try_pass)}</td><td>${usd(q.avg_net)}</td><td>${usd(q.median_net)}</td><td>${pct(q.chance_of_loss)}</td></tr>`; }).join('')}</tbody>`;
 }
 
 function fillControls() {
@@ -181,7 +217,7 @@ function fillControls() {
   $('contracts').value = st.contracts; $('stop').value = st.stop || ''; $('price').value = st.price ?? f.fee;
 }
 function setPlan(id) { st.plan = id; st.price = null; st.stop = safeStop(plan(id)); st.contracts = Math.max(1, Math.round(plan(id).size / 25000)); }
-let timer; const update = () => { save(); fillControls(); run(); };
+let uploads = 0, timer; const update = () => { save(); fillControls(); run(); };
 const later = () => { clearTimeout(timer); timer = setTimeout(() => { save(); run(); }, 250); };
 
 $('controls').onsubmit = e => e.preventDefault();
@@ -192,13 +228,14 @@ $('contracts').onchange = e => { st.contracts = +e.target.value; update(); };
 $('strength').onchange = e => { st.strength = e.target.value; update(); };
 $('stop').oninput = e => { st.stop = Math.max(0, +e.target.value || 0); later(); };
 $('price').oninput = e => { st.price = e.target.value === '' ? null : Math.max(0, +e.target.value || 0); later(); };
+$('price').onchange = $('stop').onchange = fillControls;
 $('again').onclick = () => { sampleSeed++; drawSample(last.s, last.f, last.opts); };
 $('csv').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
   try {
     const days = parseCsv(await file.text());
-    strategies = strategies.filter(s => s.id !== 'mine').concat({ id: 'mine', name: file.name.replace(/\.[^.]+$/, '').slice(0, 40), days, noLow: days.some(d => d.noLow) });
-    st.strategy = 'mine'; $('csvmsg').textContent = `Loaded ${days.length} days.`; update(); fillMatch();
+    strategies = strategies.filter(s => !s.noSave).concat({ id: 'mine' + ++uploads, noSave: true, name: file.name.replace(/\.[^.]+$/, '').slice(0, 40), days, noLow: days.some(d => d.noLow) });
+    st.strategy = 'mine' + uploads; mst.strategy = null; $('csvmsg').textContent = `Loaded ${days.length} days.`; update(); fillMatch();
   } catch (err) { $('csvmsg').textContent = err.message; }
 };
 $('copy').onclick = async e => {
@@ -215,14 +252,14 @@ function fillMatch() {
   options($('m-strategy'), strategies.map(x => [x.id, x.name]), s.id); options($('m-strength'), S.map(o => [o.id, strengthLabel(o, s)]), mst.strength);
 }
 async function match() {
-  const me = ++matchRun, s = strat(mst.strategy), avg = strengths(s).find(o => o.id === mst.strength).avg, starts = blockStarts(s.days.length); found = [];
+  const me = ++matchRun, s = strat(mst.strategy), avg = strengths(s).find(o => o.id === mst.strength).avg, out = [];
   for (const f of firms) {
-    $('m-status').textContent = `Testing ${f.firm}…`; await pause(); if (me !== matchRun) return;
-    const stop = safeStop(f), all = [1, 2, 3, 4, 5].map(c => ({ f, c, stop, r: simulate(s.days, f, { contracts: c, dailyStop: s.noLow ? null : stop, avgDay: avg }, starts) }));
-    const none = simulate(s.days, f, { contracts: 2, dailyStop: s.noLow ? null : stop, avgDay: 0 }, starts);
-    found.push({ ...($('m-size').value === 'best' ? all.reduce((a, b) => b.r.avg_net > a.r.avg_net ? b : a) : all[Math.min(4, Math.max(0, Math.round(f.size / 25000) - 1))]), odd: none.avg_net > 0 });
+    $('m-status').textContent = `Testing ${f.firm}…`; const stop = safeStop(f), dailyStop = s.noLow ? null : stop, scaled = Math.min(5, Math.max(1, Math.round(f.size / 25000)));
+    const all = await Promise.all(($('m-size').value === 'best' ? [1, 2, 3, 4, 5] : [scaled]).map(async c => ({ f, c, stop, r: await sim(s, f, { contracts: c, dailyStop, avgDay: avg }) })));
+    const none = await sim(s, f, { contracts: 2, dailyStop, avgDay: 0 }); if (me !== matchRun) return;
+    out.push({ ...all.reduce((a, b) => b.r.avg_net > a.r.avg_net ? b : a), odd: none.avg_net > 0 });
   }
-  $('m-status').textContent = 'Plans with unconfirmed rules can look better than they are.'; showMatches();
+  found = out; $('m-status').textContent = 'Plans with unconfirmed rules can look better than they are.'; showMatches();
 }
 function showMatches() {
   const key = { net: m => -m.r.avg_net, pass: m => -m.r.first_try_pass, loss: m => m.r.chance_of_loss }[$('m-sort').value], top = Math.max(1, ...found.filter(m => !m.odd).map(m => Math.abs(m.r.avg_net)));

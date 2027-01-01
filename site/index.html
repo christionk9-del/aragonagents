@@ -19,24 +19,20 @@
 <main>
 <section id="view-simulator">
   <form id="controls" aria-label="Simulation settings">
-    <label>Strategy<select id="strategy"></select></label>
-    <label>Prop firm<select id="firm"></select></label>
-    <label>Plan<select id="plan"></select></label>
+    <label class="wide">Strategy<select id="strategy"></select></label>
+    <label class="half">Prop firm<select id="firm"></select></label>
+    <label class="half">Plan<select id="plan"></select></label>
     <label>Contracts<select id="contracts"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-    <label>Your daily stop ($)<input id="stop" type="number" inputmode="numeric" min="50" step="50"></label>
-    <label>Price you pay ($)<input id="price" type="number" inputmode="decimal" min="0" step="any"></label>
-    <label class="wide">Charts assume the strategy performs at<select id="strength"></select></label>
+    <label>Daily stop ($)<input id="stop" type="number" inputmode="numeric" min="50" step="50"></label>
+    <label>Price ($)<input id="price" type="number" inputmode="decimal" min="0" step="any"></label>
+    <label class="wide">Assume the strategy performs at<select id="strength"></select></label>
     <details class="wide"><summary>Use my own strategy</summary>
       <p>Choose a CSV file with a date and that day's profit for 1 contract. A third column can hold the worst point of the day, which is needed to test a daily stop. It stays in your browser and is gone when you reload.</p>
       <input id="csv" type="file" accept=".csv,text/csv,text/plain" aria-label="Strategy CSV file"><p id="csvmsg" role="status"></p>
     </details>
   </form>
-  <p id="notice" class="notice" role="status"></p>
-
-  <div class="lead">
-    <h1 id="finding">Loading the simulator</h1>
-    <div id="tiles" class="tiles"></div>
-  </div>
+  <div id="tiles" class="tiles" aria-live="polite"></div>
+  <div class="lead"><h1 id="finding">Loading the simulator</h1><p id="notice"></p></div>
 
   <figure><figcaption><h2>Where your money could be over 12 months</h2><p>3,000 simulated years, after all fees. The bright band holds the middle half of them. The faint band holds 90%.</p></figcaption><div class="chart tall" id="c-fan"></div></figure>
 

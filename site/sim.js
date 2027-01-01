@@ -82,9 +82,9 @@ function runPath(X, W, f, starts, eq, trace) {
   return { net: paid - cost, cost, paid, first, firstDay, passDay, payDay };
 }
 
-export function simulate(days, f, opts, starts = blockStarts(days.length)) {
+export function simulate(days, f, opts, starts = blockStarts(days.length), withEq = false) {
   const { X, W } = prepare(days, opts), n = starts.length, eq = [], runs = [];
-  for (const s of starts) { const e = new Float32Array(DAYS); runs.push(runPath(X, W, f, s, e, null)); eq.push(e); }
+  for (const s of starts) { const e = withEq ? new Float32Array(DAYS) : null; runs.push(runPath(X, W, f, s, e, null)); if (e) eq.push(e); }
   const nets = runs.map(r => r.net).sort((a, b) => a - b), some = k => runs.map(r => r[k]).filter(v => v !== null);
   const share = g => runs.filter(g).length / n, avg = k => mean(runs.map(r => r[k]));
   return {
