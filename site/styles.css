@@ -49,7 +49,7 @@ tbody th{font-weight:400;color:var(--ink)}
 #sizes tr.on th,#sizes tr.on td{color:var(--gold)}
 .intro{margin-bottom:18px}
 :is(#matches,#unranked){list-style:none;padding:0;margin:14px 0}
-:is(#matches,#unranked) li{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px}
+:is(#matches,#unranked) li{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px}
 :is(#matches,#unranked) h2,:is(#matches,#unranked) .tags,:is(#matches,#unranked) .bar,:is(#matches,#unranked) button{grid-column:1/-1}
 :is(#matches,#unranked) b{display:block;font:600 24px/1.2 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
 :is(#matches,#unranked) div span{font-size:14px;color:var(--soft)}
@@ -70,4 +70,4 @@ dt{font-size:14px;color:var(--soft)}dd{margin:0;font:600 24px "Inter Tight",Inte
 footer{border-top:1px solid var(--line);padding-block:20px 40px;font-size:14px}
 #tip{position:fixed;z-index:9;pointer-events:none;background:#24262b;border:1px solid #565a62;border-radius:6px;padding:8px 11px;font-size:14px;line-height:1.45;max-width:240px;white-space:pre-line}
 @media(min-width:820px){#controls{grid-template-columns:repeat(12,minmax(0,1fr))}#controls label{grid-column:span 2}#controls label.half,#controls label.wide{grid-column:span 4}.row{grid-template-columns:repeat(4,minmax(0,1fr))}.pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){table{font-size:14px}th,td{padding-right:8px}.tiles{gap:8px 10px}.tiles b{font-size:20px}.tiles span{font-size:12.5px}#compare th:first-child{position:sticky;left:0;background:var(--bg)}}
+@media(max-width:600px){table{font-size:14px}th,td{padding-right:8px}.tiles{gap:8px 10px}.tiles b{font-size:20px}.tiles span{font-size:12.5px}:is(#matches,#unranked) li b{font-size:20px}:is(#matches,#unranked) li div span{font-size:12.5px}#compare th:first-child{position:sticky;left:0;background:var(--bg)}}

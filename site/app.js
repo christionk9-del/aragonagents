@@ -169,7 +169,7 @@ function drawSample(s, f, opts) {
 const ROWS = [
   ['Passes first try', r => pct(r.first_try_pass)], ['Fails first try', r => pct(r.first_try_fail)], ['Median trading days to pass', r => num(r.median_pass_day)],
   ['Gets any payout in 12 months', r => pct(r.any_payout)], ['Median days to first payout', r => num(r.median_first_payout_day)], ['Funded accounts lost before a payout', r => pct(r.lost_before_payout)], ['Average payouts', r => usd(r.avg_payouts)],
-  ['Average fees paid', r => usd(r.avg_cost)], ['Average net per month', r => usd(r.avg_net / 12)], ['Average net in 12 months', r => usd(r.avg_net)], ['Median net in 12 months', r => usd(r.median_net)], ['Return on fees', r => pct(r.roi)],
+  ['Average fees paid', r => usd(r.avg_cost)], ['Average net per month, whole year', r => usd(r.avg_net / 12)], ['Average net in 12 months', r => usd(r.avg_net)], ['Median net in 12 months', r => usd(r.median_net)], ['Return on fees', r => pct(r.roi)],
   ['Chance of losing money', r => pct(r.chance_of_loss)], ['Worst 5% end below', r => usd(r.net_p5)], ['Best 5% end above', r => usd(r.net_p95)],
 ];
 
@@ -185,7 +185,7 @@ async function run() {
   last = { s, f, S, res, opts: opts(pick) };
 
   $('finding').textContent = `${s.name} on ${f.firm} ${r.chance_of_loss > .5 ? 'loses money more often than not' : r.chance_of_loss > .25 ? 'makes money more often than not' : 'makes money most of the time'} at ${{ full: 'full backtest strength', half: 'half its backtest', paper: 'its paper test pace', none: 'no edge' }[pick.id]}`;
-  $('tiles').innerHTML = [[pct(r.first_try_pass), 'pass on the first try'], [usd(r.avg_net / 12), 'average net per month'], [usd(r.avg_net), 'average net in 12 months'], [pct(r.chance_of_loss), 'chance of losing money']].map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('');
+  $('tiles').innerHTML = [[pct(r.first_try_pass), 'pass on the first try'], [usd(r.avg_net / 12), 'net per month'], [usd(r.avg_net), 'net per year'], [pct(r.chance_of_loss), 'chance of losing money']].map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('');
 
   drawResults(r, s, f, last.opts); $('view-simulator').removeAttribute('aria-busy');
   for (const o of S) { res[o.id] = await sim(s, f, opts(o), o === pick); if (me !== runId) return; }
@@ -211,8 +211,8 @@ async function run() {
   const many = n => `${n} contract${n > 1 ? 's' : ''}`;
   $('sizenote').textContent = two ? `Evaluation size only. Once funded, every row trades ${many(st.funded)}.` : 'Each row trades the same size before and after funding.';
   $('fundednote').textContent = `Every row passes the evaluation with ${many(st.contracts)}, then switches to the size shown. Your daily stop stays the same. Some firms limit your size when you are first funded, and that is not counted here.`;
-  $('fundedsizes').innerHTML = `<thead><tr><th scope="col">Once funded</th><th scope="col">Lost before a payout</th><th scope="col">Average net</th><th scope="col">Median net</th><th scope="col">Chance of loss</th></tr></thead><tbody>${Y.map((q, i) => `<tr${i + 1 === (st.funded || st.contracts) ? ' class="on"' : ''}><th scope="row">${i + 1}</th><td>${pct(q.lost_before_payout)}</td><td>${usd(q.avg_net)}</td><td>${usd(q.median_net)}</td><td>${pct(q.chance_of_loss)}</td></tr>`).join('')}</tbody>`;
-  $('sizes').innerHTML = `<thead><tr><th scope="col">${two ? 'To pass' : 'Contracts'}</th><th scope="col">Pass first try</th><th scope="col">Average net</th><th scope="col">Median net</th><th scope="col">Chance of loss</th></tr></thead><tbody>${Z.map((q, i) => { const c = i + 1; return `<tr${c === st.contracts ? ' class="on"' : ''}><th scope="row">${c}</th><td>${pct(q.first_try_pass)}</td><td>${usd(q.avg_net)}</td><td>${usd(q.median_net)}</td><td>${pct(q.chance_of_loss)}</td></tr>`; }).join('')}</tbody>`;
+  $('fundedsizes').innerHTML = `<thead><tr><th scope="col">Once funded</th><th scope="col">Lost before a payout</th><th scope="col">Net per month</th><th scope="col">Net per year</th><th scope="col">Median year</th><th scope="col">Chance of loss</th></tr></thead><tbody>${Y.map((q, i) => `<tr${i + 1 === (st.funded || st.contracts) ? ' class="on"' : ''}><th scope="row">${i + 1}</th><td>${pct(q.lost_before_payout)}</td><td>${usd(q.avg_net / 12)}</td><td>${usd(q.avg_net)}</td><td>${usd(q.median_net)}</td><td>${pct(q.chance_of_loss)}</td></tr>`).join('')}</tbody>`;
+  $('sizes').innerHTML = `<thead><tr><th scope="col">${two ? 'To pass' : 'Contracts'}</th><th scope="col">Pass first try</th><th scope="col">Net per month</th><th scope="col">Net per year</th><th scope="col">Median year</th><th scope="col">Chance of loss</th></tr></thead><tbody>${Z.map((q, i) => { const c = i + 1; return `<tr${c === st.contracts ? ' class="on"' : ''}><th scope="row">${c}</th><td>${pct(q.first_try_pass)}</td><td>${usd(q.avg_net / 12)}</td><td>${usd(q.avg_net)}</td><td>${usd(q.median_net)}</td><td>${pct(q.chance_of_loss)}</td></tr>`; }).join('')}</tbody>`;
 }
 
 function fillControls() {
@@ -275,7 +275,7 @@ function showMatches() {
   const card = m => `<li><h2>${esc(m.f.firm)} ${esc(m.f.plan)}</h2>
     <p class="tags"><span class="tag">${m.c} contract${m.c > 1 ? 's' : ''}, ${usd(m.stop)} daily stop</span><span class="tag">${{ yes: 'Bots allowed', no: 'No bots', ask: 'Ask about bots' }[m.f.automation]}</span>${m.f.unknown.length ? '<span class="tag warn">Rules not confirmed</span>' : ''}</p>
     <div class="bar"><i class="${m.r.avg_net < 0 ? 'neg' : ''}" style="width:${Math.min(100, Math.abs(m.r.avg_net) / top * 100)}%"></i></div>
-    <div><b>${usd(m.r.avg_net)}</b><span>average net</span></div><div><b>${pct(m.r.first_try_pass)}</b><span>pass first try</span></div><div><b>${pct(m.r.chance_of_loss)}</b><span>chance of loss</span></div>
+    <div><b>${usd(m.r.avg_net / 12)}</b><span>net per month</span></div><div><b>${usd(m.r.avg_net)}</b><span>net per year</span></div><div><b>${pct(m.r.first_try_pass)}</b><span>pass first try</span></div><div><b>${pct(m.r.chance_of_loss)}</b><span>chance of loss</span></div>
     <button type="button" data-plan="${esc(m.f.id)}" data-c="${m.c}">See the full numbers</button></li>`, sorted = [...found].sort((a, b) => key(a) - key(b)), odd = sorted.filter(m => m.odd);
   $('matches').innerHTML = sorted.filter(m => !m.odd).map(card).join('');
   $('unranked').innerHTML = odd.map(card).join(''); $('unrankedhead').hidden = !odd.length;
