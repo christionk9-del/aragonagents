@@ -1,0 +1,33 @@
+{
+  "base_url": "https://api.topstepx.com",
+  "username_env": "TOPSTEPX_USERNAME",
+  "api_key_env": "TOPSTEPX_API_KEY",
+  "symbol": "MNQ",
+  "accounts": [
+    "REPLACE-WITH-TOPSTEP-ACCOUNT-NAME-1",
+    "REPLACE-WITH-TOPSTEP-ACCOUNT-NAME-2"
+  ],
+  "contracts_per_account": 2,
+  "dry_run": true,
+  "entry_mode": "market",
+  "poll_seconds": 2,
+  "daily_loss_limit": 1000,
+  "log_dir": "logs",
+  "stop_file": "STOP",
+  "strategy": {
+    "n": 24,
+    "exit_n": 24,
+    "stop_atr": 1.0,
+    "trail_atr": 2.0,
+    "max_trades": 3,
+    "first_bar": 1,
+    "last_bar": 48,
+    "atr_len": 14,
+    "tick": 0.25
+  },
+  "start_balance": 50000,
+  "profit_target": 3000,
+  "best_day_share": 0.55,
+  "auto_flatten_time": "16:02",
+  "lost_data_flatten_seconds": 120
+}
