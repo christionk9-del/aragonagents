@@ -16,8 +16,8 @@ h2{font-size:21px;line-height:1.25}
 p{margin:6px 0;max-width:70ch;color:var(--soft)}
 a{color:var(--gold)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-#controls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 12px}
-#controls label{grid-column:span 2}#controls .half{grid-column:span 3}
+#controls{display:grid;align-items:end;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 12px}
+#controls label{grid-column:span 3}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 label{display:block;font-size:14px;color:var(--soft)}
 select,input{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;background:var(--panel);color:var(--ink);border:1px solid #474a51;border-radius:6px;font:16px Inter,system-ui,sans-serif}
@@ -26,7 +26,7 @@ summary{cursor:pointer;line-height:44px;color:var(--silver)}
 #notice{margin-top:12px}
 .lead{margin-block:22px 34px}
 .lead h1{font-size:clamp(24px,3.6vw,38px);max-width:34ch}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 20px;margin-top:12px;border-block:1px solid var(--line);padding-block:12px;min-height:84px;position:sticky;top:0;z-index:5;background:var(--bg);transition:color .15s .15s}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 20px;margin-top:12px;border-block:1px solid var(--line);padding-block:12px;min-height:84px;position:sticky;top:0;z-index:5;background:var(--bg);transition:color .15s .15s}
 [aria-busy=true] .tiles{color:var(--dim)}
 .tiles b{display:block;font:600 clamp(24px,4.4vw,42px)/1.1 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
 .tiles span{font-size:14px;color:var(--soft);display:block;line-height:1.35}
@@ -58,7 +58,7 @@ tbody th{font-weight:400;color:var(--ink)}
 .tags{display:flex;flex-wrap:wrap;gap:6px 8px;margin:0}
 .tag{font-size:13px;border:1px solid #474a51;border-radius:4px;padding:2px 8px;color:var(--silver)}
 .tag.warn{border-color:var(--gold);color:var(--gold)}
-#metrics td,#sizes td{white-space:nowrap}
+#metrics td,#sizes td,#fundedsizes td{white-space:nowrap}
 #unrankedhead{margin-top:36px}
 #rule{margin-block:18px 40px}
 #compare th,#compare td{min-width:118px}
@@ -69,5 +69,5 @@ dt{font-size:14px;color:var(--soft)}dd{margin:0;font:600 24px "Inter Tight",Inte
 .actions{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center}.actions .button{margin:0}
 footer{border-top:1px solid var(--line);padding-block:20px 40px;font-size:14px}
 #tip{position:fixed;z-index:9;pointer-events:none;background:#24262b;border:1px solid #565a62;border-radius:6px;padding:8px 11px;font-size:14px;line-height:1.45;max-width:240px;white-space:pre-line}
-@media(min-width:820px){#controls{grid-template-columns:2fr 1.5fr 2fr .8fr 1fr 1fr}#controls label,#controls .half,#controls label:first-child{grid-column:auto}#controls label.wide:not(:first-child){grid-column:1/-1}.row{grid-template-columns:repeat(4,minmax(0,1fr))}.pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){table{font-size:14px}th,td{padding-right:8px}.tiles{gap:8px 12px}#compare th:first-child{position:sticky;left:0;background:var(--bg)}}
+@media(min-width:820px){#controls{grid-template-columns:repeat(12,minmax(0,1fr))}#controls label{grid-column:span 2}#controls label.half,#controls label.wide{grid-column:span 4}.row{grid-template-columns:repeat(4,minmax(0,1fr))}.pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:14px}th,td{padding-right:8px}.tiles{gap:8px 10px}.tiles b{font-size:20px}.tiles span{font-size:12.5px}#compare th:first-child{position:sticky;left:0;background:var(--bg)}}

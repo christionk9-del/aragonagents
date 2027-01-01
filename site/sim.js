@@ -1,7 +1,7 @@
 // The simulator. Same logic as test/reference_sim.py; test/sim.test.mjs checks they agree exactly.
 // One path = 252 trading days of back-to-back accounts: after a failure, a new evaluation is bought.
 // Money is dollars relative to the starting balance.
-export const DAYS = 252, PATHS = 3000, BLOCK = 20, MONTH = 21;
+export const DAYS = 252, PATHS = 3000, BLOCK = 20, MONTH = 21, EPS = 1e-6;
 
 export const mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
 
@@ -40,20 +40,21 @@ export function prepare(days, { contracts = 1, avgDay = null, dailyStop = null }
   return { X, W };
 }
 
-// Runs one path. If `trace` is an array, every day of the first account is recorded in it.
-function runPath(X, W, f, starts, eq, trace) {
+// Runs one path: E holds the daily results at the evaluation size, L at the size once funded. If `trace` is an array, every day of the first account is recorded in it.
+function runPath(E, L, f, starts, eq, trace) {
   const trail = f.drawdown_type === 'eod_trailing';
   let bal = 0, peak = 0, age = 0, wins = 0, best = 0, since = 0, base = 0, npay = 0;
   let funded = false, paidOnce = false, cost = f.fee, paid = 0;
-  let first = 0, firstDay = null, passDay = null, payDay = null;
+  let nfunded = 0, lost = 0, first = 0, firstDay = null, passDay = null, payDay = null;
   for (let t = 0; t < DAYS; t++) {
-    const i = starts[Math.floor(t / BLOCK)] + t % BLOCK, x = X[i], w = Math.min(x, W[i]);
+    const i = starts[Math.floor(t / BLOCK)] + t % BLOCK, size = funded ? L : E, x = size.X[i], w = Math.min(x, size.W[i]);
     if (t % MONTH === 0) cost += f.monthly_tools;
     if (f.monthly && !funded && age > 0 && age % MONTH === 0) cost += f.fee;
     let floor = trail ? Math.min(peak - f.drawdown, f.drawdown_lock) : -f.drawdown;
     if (paidOnce && f.floor_after_payout !== null) floor = f.floor_after_payout;
     // End-of-day trailing accounts are judged on the close, static ones during the day too.
-    let fail = bal + (trail ? x : w) <= floor;
+    // EPS: two $1,000 stops land exactly on a $2,000 limit, and rounding must not save the account.
+    let fail = bal + (trail ? x : w) <= floor + EPS;
     if (f.daily_loss_fail && w <= -f.daily_loss_fail) fail = true;
     bal += x; peak = Math.max(peak, bal); age++; since++;
     best = Math.max(best, x); if (x >= Math.max(f.payout_win_day_min, .01)) wins++;
@@ -71,7 +72,8 @@ function runPath(X, W, f, starts, eq, trace) {
       bal -= amt; base = bal; npay++; paidOnce = true; wins = best = since = 0;
       done = !!f.max_payouts && npay >= f.max_payouts;
     }
-    if (ok) cost += f.activation;
+    if (ok) { cost += f.activation; nfunded++; }
+    if (funded && fail && !paidOnce) lost++;
     if (fail || expired || done) cost += f.fee;
     if (ok || fail || expired || done) {
       funded = ok; paidOnce = false;
@@ -79,18 +81,20 @@ function runPath(X, W, f, starts, eq, trace) {
     }
     if (eq) eq[t] = paid - cost;
   }
-  return { net: paid - cost, cost, paid, first, firstDay, passDay, payDay };
+  return { nfunded, lost, net: paid - cost, cost, paid, first, firstDay, passDay, payDay };
 }
 
+// opts.funded is the number of contracts once funded; without it the evaluation size is kept.
 export function simulate(days, f, opts, starts = blockStarts(days.length), withEq = false) {
-  const { X, W } = prepare(days, opts), n = starts.length, eq = [], runs = [];
-  for (const s of starts) { const e = withEq ? new Float32Array(DAYS) : null; runs.push(runPath(X, W, f, s, e, null)); if (e) eq.push(e); }
+  const E = prepare(days, opts), L = opts.funded ? prepare(days, { ...opts, contracts: opts.funded }) : E, n = starts.length, eq = [], runs = [];
+  for (const s of starts) { const e = withEq ? new Float32Array(DAYS) : null; runs.push(runPath(E, L, f, s, e, null)); if (e) eq.push(e); }
   const nets = runs.map(r => r.net).sort((a, b) => a - b), some = k => runs.map(r => r[k]).filter(v => v !== null);
   const share = g => runs.filter(g).length / n, avg = k => mean(runs.map(r => r[k]));
   return {
     first_try_pass: share(r => r.first === 1), first_try_fail: share(r => r.first === 2), median_pass_day: median(some('passDay')),
     any_payout: share(r => r.payDay !== null), median_first_payout_day: median(some('payDay')), avg_payouts: avg('paid'), avg_cost: avg('cost'),
     avg_net: avg('net'), median_net: quantile(nets, .5), chance_of_loss: share(r => r.net < 0), roi: avg('net') / avg('cost'),
+    lost_before_payout: avg('nfunded') ? avg('lost') / avg('nfunded') : null,
     net_p5: quantile(nets, .05), net_p95: quantile(nets, .95), nets, eq, runs,
   };
 }
@@ -115,8 +119,8 @@ export function outcomes(runs) {
 }
 
 export function sampleEval(days, f, opts, seed) {
-  const { X, W } = prepare(days, opts), trace = [];
-  runPath(X, W, f, blockStarts(days.length, 1, seed)[0], null, trace);
+  const E = prepare(days, opts), trace = [];
+  runPath(E, E, f, blockStarts(days.length, 1, seed)[0], null, trace);
   return trace;
 }
 

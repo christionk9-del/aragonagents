@@ -22,7 +22,8 @@
     <label class="wide">Strategy<select id="strategy"></select></label>
     <label class="half">Prop firm<select id="firm"></select></label>
     <label class="half">Plan<select id="plan"></select></label>
-    <label>Contracts<select id="contracts"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+    <label>Contracts to pass<select id="contracts"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+    <label>Contracts once funded<select id="funded"><option value="">Same</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
     <label>Daily stop ($)<input id="stop" type="number" inputmode="numeric" min="50" step="50"></label>
     <label>Price ($)<input id="price" type="number" inputmode="decimal" min="0" step="any"></label>
     <label class="wide">Assume the strategy performs at<select id="strength"></select></label>
@@ -48,7 +49,8 @@
     <figure><figcaption><h2>One sample evaluation</h2><p id="samplenote"></p></figcaption><div class="chart" id="c-sample"></div><button id="again" type="button">Show another sample</button></figure>
     <figure><figcaption><h2>The strategy's own record</h2><p id="eqnote"></p></figcaption><div class="chart" id="c-eq"></div></figure>
   </div>
-  <figure><figcaption><h2>How size changes the odds</h2><p>Same strategy, firm and daily stop. A bigger size can raise the average while you pass less often: a few big payouts pull the average up, and your loss per account stops at the fees. Price jumps past your stop would make the larger sizes worse than shown.</p></figcaption><div class="scroll"><table id="sizes"></table></div></figure>
+  <figure><figcaption><h2>How size changes the odds</h2><p><span id="sizenote"></span> A bigger size can raise the average while you pass less often: a few big payouts pull the average up, and your loss per account stops at the fees. Price jumps past your stop would make the larger sizes worse than shown.</p></figcaption><div class="scroll"><table id="sizes"></table></div></figure>
+  <figure><figcaption><h2>How size once funded changes the odds</h2><p id="fundednote"></p></figcaption><div class="scroll"><table id="fundedsizes"></table></div></figure>
 </section>
 
 <section id="view-match" hidden>
