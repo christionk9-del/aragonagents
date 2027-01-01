@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crypto paper trading journal</title>
+<meta name="claude:search" content="Journal of a simulated crypto trading account: equity line, open trades with stops and targets, waiting orders, closed results in R and a dated log of every decision. White editorial layout with a red tab. Also a trading log or paper trading dashboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef3f5);--dim:light-dark(#4d5b63,#a9bac2);--line:light-dark(#c3d0d6,#34454e);--pane:light-dark(#e3ecf0,#1a272e);--red:light-dark(#e3120b,#ff6a5f);--slate:light-dark(#2e6f8e,#7fc0de)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1100px;margin:auto;padding:0 20px}
+header::before{content:"";display:block;width:44px;height:14px;background:#e3120b}
+h1{font:600 clamp(32px,5vw,48px)/1.05 "Source Serif 4",Georgia,serif;margin:22px 0 10px;text-wrap:balance}
+h2{font:600 24px/1.2 "Source Serif 4",Georgia,serif;margin:36px 0 10px;border-top:1px solid var(--ink);padding-top:12px}
+p{margin:0 0 12px;max-width:68ch}.dim{color:var(--dim);font-size:14px}
+#nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;background:var(--pane);padding:18px 20px;margin:18px 0 0}
+#nums b{display:block;font:600 28px/1.15 "Source Serif 4",Georgia,serif;font-variant-numeric:tabular-nums}#nums span{font-size:14px;color:var(--dim)}
+svg{display:block;width:100%;height:260px;background:var(--pane)}svg text{fill:var(--dim);font:13px Inter,sans-serif}
+article{border-bottom:1px solid var(--line);padding:12px 0}article b{font-weight:600}article p{margin:2px 0 0;overflow-wrap:anywhere}
+.neg{color:var(--red)}.pos{color:var(--slate)}
+</style></head><body>
+<header><h1 id="head">Loading the journal</h1><p id="sub">Simulated money at live Coinbase prices. No real orders.</p></header>
+<main><div id="nums"></div><svg id="chart" role="img" aria-label="Account equity over time"></svg>
+<h2>Open trades and waiting orders</h2><section id="open"></section>
+<h2>Closed trades</h2><section id="closed"></section>
+<h2>Decision log</h2><section id="log"></section>
+<p class="dim" style="margin:28px 0 40px">Fees of 0.90% taker and 0.50% maker are charged on every fill, plus 0.05% assumed slippage. Shorts are simulated. Fewer than 20 closed trades say nothing about whether the approach works.</p></main>
+<script>{
+const $=i=>document.getElementById(i),usd=(n,s)=>(s&&n>0?'+':n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const px=n=>n.toLocaleString('en-US',{maximumSignificantDigits:6}),when=t=>new Date(t*1000).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' CT';
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const row=(box,title,lines,cls)=>{const a=el('article');a.append(el('b',title,cls));lines.filter(Boolean).forEach(l=>a.append(el('p',l)));$(box).append(a)};
+const none=(box,t)=>$(box).append(el('p',t,'dim'));
+const show=s=>{
+ const k=s.stats||{equity:s.start_equity,return_pct:0,drawdown_pct:0,closed_trades:0,open_risk_pct:0,sample:'0/20 of batch 1'},last=s.equity.at(-1);
+ $('head').textContent=k.return_pct===0?'The paper account is flat':`The paper account is ${k.return_pct>0?'up':'down'} ${Math.abs(k.return_pct)}%`;
+ $('sub').textContent=`Simulated money at live Coinbase prices. No real orders. Started ${when(s.started)}, last checked ${when(last[0])}.`;
+ [['Equity',usd(k.equity)],['Drawdown from peak',k.drawdown_pct+'%'],['At risk now',k.open_risk_pct+'%'],['Closed trades',k.closed_trades],['Average result',k.expectancy_r==null?'None yet':k.expectancy_r+'R'],['Fees paid',usd(k.fees_paid||0)]].forEach(([n,v])=>{const d=el('div');d.append(el('b',v),el('span',n));$('nums').append(d)});
+ s.positions.forEach(p=>{const m=s.marks?.[p.product],d=p.side==='long'?1:-1,g=m?d*p.qty*(m-p.entry):0;
+  row('open',`${p.side==='long'?'Long':'Short'} ${p.product} at ${px(p.entry)}`,[`Stop ${px(p.stop)}, target ${px(p.target)}${m?`, now ${px(m)} (${usd(g,1)} before exit fees)`:''}`,p.thesis,`Wrong if: ${p.wrong_if}`,`Case against: ${p.against}`])});
+ s.orders.forEach(o=>row('open',`Waiting: ${o.side} ${o.product} at ${px(o.entry)}`,[`Stop ${px(o.stop)}, target ${px(o.target)}, expires ${when(o.expires)}`,o.thesis,`Wrong if: ${o.wrong_if}`,`Case against: ${o.against}`]));
+ if(!s.positions.length&&!s.orders.length)none('open','Nothing open. Cash is a position too.');
+ [...s.trades].reverse().forEach(t=>row('closed',`${t.side==='long'?'Long':'Short'} ${t.product}: ${t.r>0?'+':''}${t.r.toFixed(2)}R, ${usd(t.net,1)}`,[`${t.setup}, in at ${px(t.entry)}, out at ${px(t.exits.at(-1).price)} on ${when(t.closed)} (${t.exits.at(-1).why})`],t.r>0?'pos':'neg'));
+ if(!s.trades.length)none('closed','None yet.');
+ [...s.journal].reverse().slice(0,60).forEach(j=>row('log',`${when(j.t)}, ${j.kind}`,[j.text]));
+ if(!s.journal.length)none('log','The first session has not run yet.');
+ const svg=$('chart'),draw=()=>{const w=svg.clientWidth,h=260,e=s.equity,v=e.map(x=>x[1]).concat(s.start_equity);let lo=Math.min(...v),hi=Math.max(...v);const pad=Math.max((hi-lo)*.15,s.start_equity*.005);lo-=pad;hi+=pad;
+  const t0=e[0][0],t1=Math.max(last[0],t0+1),X=t=>16+(w-32)*(t-t0)/(t1-t0),Y=y=>h-34-(h-64)*(y-lo)/(hi-lo),N=(n,a,x)=>{const q=document.createElementNS('http://www.w3.org/2000/svg',n);for(const i in a)q.setAttribute(i,a[i]);if(x)q.textContent=x;svg.append(q)};
+  svg.replaceChildren();N('line',{x1:16,x2:w-16,y1:Y(s.start_equity),y2:Y(s.start_equity),stroke:'var(--dim)','stroke-dasharray':'3 4'});N('text',{x:16,y:20},'Equity. Dashed line: '+usd(s.start_equity)+' start');
+  N('polyline',{points:e.map(x=>X(x[0])+','+Y(x[1])).join(' '),fill:'none',stroke:'var(--red)','stroke-width':2.5});N('circle',{cx:X(last[0]),cy:Y(last[1]),r:4.5,fill:'var(--red)'});
+  N('text',{x:16,y:h-12},when(t0));if(w>420)N('text',{x:w-16,y:h-12,'text-anchor':'end'},when(last[0]))};
+ const ro=new ResizeObserver(draw);ro.observe(svg)};
+fetch('state.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(show).catch(()=>{$('head').textContent='The journal could not load';$('sub').textContent='Reload the page to try again.'});
+}</script></body></html>
