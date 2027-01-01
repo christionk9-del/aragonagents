@@ -1,5 +1,7 @@
 # Aragon Agents
 
-| Agent | What it does |
+| What | Where |
 |---|---|
-| [Donchian Aragon](agents/donchian-aragon/README.md) | Trades MNQ breakouts on Topstep. Starts in practice mode. |
+| Prop firm simulator app | [site](site/README.md) |
+| Donchian Aragon, an MNQ breakout bot for Topstep that starts in practice mode | [agents/donchian-aragon](agents/donchian-aragon/README.md) |
+| How Claude and Grok share this repo | [AGENTS.md](AGENTS.md) |

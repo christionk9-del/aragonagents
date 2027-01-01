@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aragon prop firm simulator</title>
+<meta name="claude:search" content="Prop firm simulator. Pick a trading strategy and a prop firm plan to see pass rate, 12-month net profit, chance of losing money and Monte Carlo charts. Also ranks firms for a strategy, lists firm rules with sources, and links to trading bots. Black, silver and gold trading desk look.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#simulator">Aragon</a>
+  <nav aria-label="Main">
+    <a href="#simulator">Simulator</a><a href="#match">Best match</a><a href="#rules">Firm rules</a><a href="#bots">Bots</a>
+  </nav>
+</header>
+
+<main>
+<section id="view-simulator">
+  <form id="controls" aria-label="Simulation settings">
+    <label>Strategy<select id="strategy"></select></label>
+    <label>Prop firm<select id="firm"></select></label>
+    <label>Plan<select id="plan"></select></label>
+    <label>Contracts<select id="contracts"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+    <label>Your daily stop ($)<input id="stop" type="number" inputmode="numeric" min="50" step="50"></label>
+    <label>Price you pay ($)<input id="price" type="number" inputmode="decimal" min="0" step="any"></label>
+    <label class="wide">Charts assume the strategy performs at<select id="strength"></select></label>
+    <details class="wide"><summary>Use my own strategy</summary>
+      <p>Choose a CSV file with a date and that day's profit for 1 contract. A third column can hold the worst point of the day. It stays in your browser and is gone when you reload.</p>
+      <input id="csv" type="file" accept=".csv,text/csv,text/plain" aria-label="Strategy CSV file"><p id="csvmsg" role="status"></p>
+    </details>
+  </form>
+  <p id="notice" class="notice" role="status"></p>
+
+  <div class="lead">
+    <h1 id="finding">Loading the simulator</h1>
+    <div id="tiles" class="tiles"></div>
+  </div>
+
+  <figure><figcaption><h2>Where your money could be over 12 months</h2><p>3,000 simulated years, after all fees. The bright band holds the middle half of them. The faint band holds 90%.</p></figcaption><div class="chart tall" id="c-fan"></div></figure>
+
+  <h2>All the numbers</h2>
+  <div class="scroll"><table id="metrics"></table></div>
+  <button id="copy" type="button">Copy results</button>
+
+  <div class="pair">
+    <figure><figcaption><h2>How the 3,000 years ended</h2><p id="histnote"></p></figcaption><div class="chart" id="c-hist"></div></figure>
+    <figure><figcaption><h2>Your first evaluation, day by day</h2><p>The share that has passed, failed or is still trading.</p></figcaption><div class="chart" id="c-out"></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><h2>One sample evaluation</h2><p id="samplenote"></p></figcaption><div class="chart" id="c-sample"></div><button id="again" type="button">Show another sample</button></figure>
+    <figure><figcaption><h2>The strategy's own record</h2><p id="eqnote"></p></figcaption><div class="chart" id="c-eq"></div></figure>
+  </div>
+  <figure><figcaption><h2>How size changes the odds</h2><p>Same strategy, firm and daily stop. Larger sizes look better here than they would be, because losses on trades still open during the day are not counted.</p></figcaption><div class="scroll"><table id="sizes"></table></div></figure>
+</section>
+
+<section id="view-match" hidden>
+  <h1>Best match for your strategy</h1>
+  <p class="intro">Runs your strategy against every plan in the list and ranks the results.</p>
+  <div class="row">
+    <label>Strategy<select id="m-strategy"></select></label>
+    <label>Strategy performs at<select id="m-strength"></select></label>
+    <label>Size<select id="m-size"><option value="scaled">1 contract per $25,000</option><option value="best">Highest average net, 1 to 5</option></select></label>
+    <label>Sort by<select id="m-sort"><option value="net">Average net</option><option value="pass">Pass rate</option><option value="loss">Lowest chance of loss</option></select></label>
+  </div>
+  <p id="m-status" role="status"></p>
+  <ol id="matches"></ol>
+  <div id="unrankedhead" hidden><h2>Not ranked: too many rules missing</h2><p>Even a strategy with no edge shows a profit on these plans. That points to a missing or overly generous rule, so their numbers are not comparable yet.</p></div>
+  <ol id="unranked"></ol>
+</section>
+
+<section id="view-rules" hidden>
+  <h1>Firm rules and where they came from</h1>
+  <p class="intro">Firms change rules often. Check the firm's own page before you pay.</p>
+  <div class="row"><label>Firm and plan<select id="r-plan"></select></label></div>
+  <div id="rule"></div>
+  <h2>Compare every plan</h2>
+  <div class="scroll"><table id="compare"></table></div>
+</section>
+
+<section id="view-bots" hidden>
+  <h1>Bots and agents</h1>
+  <article class="bot">
+    <div><h2>Donchian Aragon</h2><p class="free">Free</p></div>
+    <p>Trades Micro Nasdaq futures (MNQ) breakouts on Topstep through its API. Runs on your own Windows PC or Mac and starts in practice mode, which sends no orders.</p>
+    <dl id="botstats"></dl>
+    <p>It has been tested only against a simulated broker. It has not yet traded a real account.</p>
+    <p class="actions"><a class="button" href="https://github.com/christionk9-del/aragonagents/archive/refs/heads/main.zip">Download</a> <a href="https://github.com/christionk9-del/aragonagents/blob/main/agents/donchian-aragon/QUICKSTART.txt">Setup steps</a> <a href="https://github.com/christionk9-del/aragonagents/tree/main/agents/donchian-aragon">View the code</a></p>
+  </article>
+  <article class="bot"><div><h2>Premium bots</h2></div><p>None yet. A bot will be listed here only after it has a real trading record to show.</p></article>
+</section>
+</main>
+
+<footer>
+  <p><strong>Hypothetical results based on past data. They do not guarantee future results.</strong> They were made with the benefit of hindsight, and no real account made these trades. Many people who buy prop firm evaluations never get paid. This is not financial advice.</p>
+  <p>Aragon is not affiliated with any firm named here.</p>
+</footer>
+<div id="tip" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
