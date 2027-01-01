@@ -1,0 +1,198 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  displayName  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions     Session[]
+  entitlement  Entitlement?
+  datasets     Dataset[]
+  presets      Preset[]
+  runs         Run[]
+  alerts       Alert[]
+  journals     JournalEntry[]
+  approvals    Approval[]
+  checklists   Checklist[]
+  notes        Note[]
+  checkoutSessions CheckoutSession[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Entitlement {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  activeAccess Boolean   @default(false)
+  source       String    @default("none")
+  grantedAt    DateTime?
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Dataset {
+  id              String   @id @default(cuid())
+  userId          String
+  name            String
+  instrument      String
+  timeframe       String
+  timezone        String
+  fingerprint     String
+  barCount        Int
+  missingBarCount Int      @default(0)
+  synthetic       Boolean  @default(false)
+  warningsJson    String   @default("[]")
+  barsJson        String
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  runs            Run[]
+
+  @@index([userId])
+}
+
+model Preset {
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  paramsJson String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Run {
+  id             String   @id @default(cuid())
+  userId         String
+  datasetId      String
+  presetId       String?
+  name           String
+  paramsJson     String
+  metricsJson    String
+  tradesJson     String
+  skippedJson    String
+  equityJson     String
+  fingerprint    String
+  splitLabel     String   @default("full")
+  notes          String   @default("")
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dataset        Dataset  @relation(fields: [datasetId], references: [id], onDelete: Cascade)
+  journals       JournalEntry[]
+  approvals      Approval[]
+  checklists     Checklist[]
+
+  @@index([userId])
+  @@index([datasetId])
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  userId      String
+  fingerprint String
+  instrument  String
+  timeframe   String
+  side        String
+  signalTime  String
+  message     String
+  duplicateOf String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, fingerprint])
+  @@index([userId])
+}
+
+model JournalEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  runId     String?
+  tradeId   String?
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  run       Run?     @relation(fields: [runId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+}
+
+model Approval {
+  id         String   @id @default(cuid())
+  userId     String
+  runId      String?
+  signalJson String
+  status     String   @default("pending")
+  reason     String   @default("")
+  createdAt  DateTime @default(now())
+  decidedAt  DateTime?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  run        Run?     @relation(fields: [runId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+}
+
+model Checklist {
+  id        String   @id @default(cuid())
+  userId    String
+  runId     String?
+  title     String
+  itemsJson String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  run       Run?     @relation(fields: [runId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  userId    String
+  scope     String
+  scopeId   String
+  body      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model CheckoutSession {
+  id              String   @id @default(cuid())
+  userId          String
+  provider        String
+  providerId      String   @unique
+  status          String
+  mode            String   @default("test")
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model WebhookEvent {
+  id          String   @id
+  processedAt DateTime @default(now())
+}

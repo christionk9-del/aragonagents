@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #070b10;
+  --bg-elev: #0e151d;
+  --bg-panel: #121b25;
+  --line: #243140;
+  --text: #e7eef6;
+  --muted: #9aabbd;
+  --amber: #e0b15a;
+  --amber-2: #f3d08a;
+  --green: #3dbe8c;
+  --red: #e06b6b;
+  --blue: #6aa8e0;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+a { color: var(--amber-2); }
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+.shell {
+  width: min(1180px, calc(100% - 24px));
+  margin: 0 auto;
+}
+
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #8a6a2a;
+  background: #2a2110;
+  color: var(--amber-2);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #182330;
+  color: var(--text);
+  padding: 8px 12px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: #3a2c12;
+  border-color: #8a6a2a;
+  color: var(--amber-2);
+  font-weight: 700;
+}
+
+.field {
+  width: 100%;
+  background: #0b1219;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th, td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.muted { color: var(--muted); }
+.grid-2 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.grid-3 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+
+@media (min-width: 800px) {
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+}
+
+.nav-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.warn {
+  border: 1px solid #8a6a2a;
+  background: #241c0e;
+  color: var(--amber-2);
+  border-radius: 8px;
+  padding: 10px 12px;
+}

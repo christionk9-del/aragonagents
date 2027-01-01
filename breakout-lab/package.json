@@ -1,0 +1,39 @@
+{
+  "name": "aragon-breakout-lab",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "db:push": "prisma db push",
+    "samples": "tsx scripts/generate-samples.ts",
+    "test": "vitest run tests/sizing.test.ts tests/costs.test.ts tests/missing-bars.test.ts tests/stop-gaps.test.ts tests/daily-stop.test.ts tests/alerts.test.ts tests/lookahead.test.ts tests/oos-split.test.ts",
+    "test:api": "bash scripts/run-api-tests.sh"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.16.3",
+    "dotenv": "^18.0.10",
+    "jszip": "^3.10.2",
+    "next": "15.5.9",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "stripe": "^23.4.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.9",
+    "prisma": "^6.16.3",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vitest": "^3.2.4"
+  }
+}
