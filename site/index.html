@@ -27,7 +27,7 @@
     <label>Price you pay ($)<input id="price" type="number" inputmode="decimal" min="0" step="any"></label>
     <label class="wide">Charts assume the strategy performs at<select id="strength"></select></label>
     <details class="wide"><summary>Use my own strategy</summary>
-      <p>Choose a CSV file with a date and that day's profit for 1 contract. A third column can hold the worst point of the day. It stays in your browser and is gone when you reload.</p>
+      <p>Choose a CSV file with a date and that day's profit for 1 contract. A third column can hold the worst point of the day, which is needed to test a daily stop. It stays in your browser and is gone when you reload.</p>
       <input id="csv" type="file" accept=".csv,text/csv,text/plain" aria-label="Strategy CSV file"><p id="csvmsg" role="status"></p>
     </details>
   </form>
@@ -52,7 +52,7 @@
     <figure><figcaption><h2>One sample evaluation</h2><p id="samplenote"></p></figcaption><div class="chart" id="c-sample"></div><button id="again" type="button">Show another sample</button></figure>
     <figure><figcaption><h2>The strategy's own record</h2><p id="eqnote"></p></figcaption><div class="chart" id="c-eq"></div></figure>
   </div>
-  <figure><figcaption><h2>How size changes the odds</h2><p>Same strategy, firm and daily stop. Larger sizes look better here than they would be, because losses on trades still open during the day are not counted.</p></figcaption><div class="scroll"><table id="sizes"></table></div></figure>
+  <figure><figcaption><h2>How size changes the odds</h2><p>Same strategy, firm and daily stop. A bigger size can raise the average while you pass less often: a few big payouts pull the average up, and your loss per account stops at the fees. Price jumps past your stop would make the larger sizes worse than shown.</p></figcaption><div class="scroll"><table id="sizes"></table></div></figure>
 </section>
 
 <section id="view-match" hidden>

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { simulate, blockStarts, parseCsv, mean } from '../sim.js';
+import { simulate, prepare, blockStarts, parseCsv, mean } from '../sim.js';
 const load = f => JSON.parse(readFileSync(new URL(f, import.meta.url)));
 const strategies = load('../data/strategies.json').strategies, firms = load('../data/firms.json').firms;
 const { starts, rows } = load('expected.json');
@@ -18,6 +18,12 @@ test('the app\'s own draws agree with the reference', () => {
   const want = rows.find(r => r.strategy === s.id && r.firm === f.id && r.edge === 1).expect;
   // different random draws: limits are about 3 standard errors of the reference's 600 paths
   assert.ok(Math.abs(got.first_try_pass - want.first_try_pass) < .06 && Math.abs(got.avg_net - want.avg_net) < 500);
+});
+test('a daily stop gives a strategy with no edge no free money', () => {
+  for (const s of strategies) for (const contracts of [1, 2, 3, 4, 5]) {
+    const avg = mean(prepare(s.days, { contracts, dailyStop: 1000, avgDay: 0 }).X);
+    assert.ok(avg < 5 * contracts, `${s.id} at ${contracts}: ${avg.toFixed(1)} a day`);
+  }
 });
 test('csv', () => {
   const body = Array.from({ length: 60 }, (_, i) => `2026-01-${i},${i % 2 ? '-$50' : 75}`).join('\n');

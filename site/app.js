@@ -148,7 +148,7 @@ const ROWS = [
 
 function run() {
   const s = strat(st.strategy), base = plan(st.plan), f = { ...base, fee: st.price ?? base.fee }, S = strengths(s), pick = S.find(o => o.id === st.strength) || S[1];
-  const opts = o => ({ contracts: st.contracts, dailyStop: st.stop || null, avgDay: o.avg }), starts = blockStarts(s.days.length);
+  const opts = o => ({ contracts: st.contracts, dailyStop: s.noLow ? null : st.stop || null, avgDay: o.avg }), starts = blockStarts(s.days.length);
   const res = Object.fromEntries(S.map(o => [o.id, simulate(s.days, f, opts(o), starts)])), r = res[pick.id];
   last = { s, f, S, res, opts: opts(pick) };
 
@@ -156,6 +156,7 @@ function run() {
   $('tiles').innerHTML = [[pct(r.first_try_pass), 'pass on the first try'], [usd(r.avg_net), 'average net in 12 months'], [pct(r.chance_of_loss), 'chance of losing money']].map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('');
 
   const notes = [];
+  if (s.noLow && st.stop) notes.push('Your file has no worst-point column, so the daily stop is not applied.');
   if (f.daily_loss_fail && (!st.stop || st.stop >= f.daily_loss_fail)) notes.push(`Your daily stop is not below this plan's ${usd(f.daily_loss_fail)} daily limit, so a bad day ends the account.`);
   if (base.automation === 'no') notes.push('This firm does not allow bots. You would place these trades by hand.');
   if (base.unknown.length) notes.push(`Not confirmed for this plan: ${base.unknown.map(k => (FIELD[k] || k).toLowerCase()).join(', ')}. The simulator uses a best guess.`);
@@ -167,7 +168,7 @@ function run() {
     <tr><th scope="row">Average day</th>${cols.map(o => `<td>${usd(o.avg * st.contracts)}</td>`).join('')}</tr>
     ${[['Winning days in the backtest', pct(x.win)], ['Worst day in the backtest', usd(x.worst)], ['Longest losing streak', x.streak + ' days'], ['Deepest backtest drop', usd(-x.drawdown)]].map(([t, v]) => `<tr><th scope="row">${t}</th><td>${v}</td>${'<td></td>'.repeat(cols.length - 1)}</tr>`).join('')}</tbody>`;
   drawResults(r, s, f, last.opts);
-  $('sizes').innerHTML = `<thead><tr><th scope="col">Contracts</th><th scope="col">Pass first try</th><th scope="col">Average net</th><th scope="col">Chance of loss</th></tr></thead><tbody>${[1, 2, 3, 4, 5].map(c => { const q = simulate(s.days, f, { ...last.opts, contracts: c }, starts); return `<tr${c === st.contracts ? ' class="on"' : ''}><th scope="row">${c}</th><td>${pct(q.first_try_pass)}</td><td>${usd(q.avg_net)}</td><td>${pct(q.chance_of_loss)}</td></tr>`; }).join('')}</tbody>`;
+  $('sizes').innerHTML = `<thead><tr><th scope="col">Contracts</th><th scope="col">Pass first try</th><th scope="col">Average net</th><th scope="col">Median net</th><th scope="col">Chance of loss</th></tr></thead><tbody>${[1, 2, 3, 4, 5].map(c => { const q = simulate(s.days, f, { ...last.opts, contracts: c }, starts); return `<tr${c === st.contracts ? ' class="on"' : ''}><th scope="row">${c}</th><td>${pct(q.first_try_pass)}</td><td>${usd(q.avg_net)}</td><td>${usd(q.median_net)}</td><td>${pct(q.chance_of_loss)}</td></tr>`; }).join('')}</tbody>`;
 }
 
 function fillControls() {
@@ -196,7 +197,7 @@ $('csv').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
   try {
     const days = parseCsv(await file.text());
-    strategies = strategies.filter(s => s.id !== 'mine').concat({ id: 'mine', name: file.name.replace(/\.[^.]+$/, '').slice(0, 40), days });
+    strategies = strategies.filter(s => s.id !== 'mine').concat({ id: 'mine', name: file.name.replace(/\.[^.]+$/, '').slice(0, 40), days, noLow: days.some(d => d.noLow) });
     st.strategy = 'mine'; $('csvmsg').textContent = `Loaded ${days.length} days.`; update(); fillMatch();
   } catch (err) { $('csvmsg').textContent = err.message; }
 };
@@ -217,8 +218,8 @@ async function match() {
   const me = ++matchRun, s = strat(mst.strategy), avg = strengths(s).find(o => o.id === mst.strength).avg, starts = blockStarts(s.days.length); found = [];
   for (const f of firms) {
     $('m-status').textContent = `Testing ${f.firm}…`; await pause(); if (me !== matchRun) return;
-    const stop = safeStop(f), all = [1, 2, 3, 4, 5].map(c => ({ f, c, stop, r: simulate(s.days, f, { contracts: c, dailyStop: stop, avgDay: avg }, starts) }));
-    const none = simulate(s.days, f, { contracts: 2, dailyStop: stop, avgDay: 0 }, starts);
+    const stop = safeStop(f), all = [1, 2, 3, 4, 5].map(c => ({ f, c, stop, r: simulate(s.days, f, { contracts: c, dailyStop: s.noLow ? null : stop, avgDay: avg }, starts) }));
+    const none = simulate(s.days, f, { contracts: 2, dailyStop: s.noLow ? null : stop, avgDay: 0 }, starts);
     found.push({ ...($('m-size').value === 'best' ? all.reduce((a, b) => b.r.avg_net > a.r.avg_net ? b : a) : all[Math.min(4, Math.max(0, Math.round(f.size / 25000) - 1))]), odd: none.avg_net > 0 });
   }
   $('m-status').textContent = 'Plans with unconfirmed rules can look better than they are.'; showMatches();

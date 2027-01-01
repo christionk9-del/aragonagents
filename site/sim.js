@@ -134,7 +134,7 @@ export function parseCsv(text) {
     const c = line.split(/[,;\t]/).map(s => s.trim().replace(/^"|"$/g, '').replace(/^\$|(?<=^-)\$/g, '')), pnl = c[1] ? Number(c[1]) : NaN;
     if (!Number.isFinite(pnl)) { if (i === 0) return; throw new Error(`Row ${i + 1} has no profit number in the second column.`); }
     const low = c[2] ? Number(c[2]) : NaN;
-    days.push({ date: c[0], pnl, low: Number.isFinite(low) ? Math.min(0, low) : Math.min(0, pnl) });
+    days.push({ date: c[0], pnl, low: Number.isFinite(low) ? Math.min(0, low, pnl) : Math.min(0, pnl), ...(Number.isFinite(low) ? {} : { noLow: true }) });
   });
   if (days.length < 60) throw new Error(`Found ${days.length} days. At least 60 are needed for a fair test.`);
   return days;
